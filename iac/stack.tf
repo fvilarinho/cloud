@@ -116,13 +116,17 @@ services:
     image: ${var.stack.stream.package}
     container_name: ${var.stack.stream.name}
     hostname: ${var.stack.stream.hostname}
+    ports:
+      - 8096:8096/tcp
+      - 7359:7359/udp
     restart: always
     environment:
       - JELLYFIN_PublishedServerUrl=https://${var.stack.stream.domain}
     volumes:
       - ${var.stack.stream.name}-config_data:/config
       - ${var.stack.stream.name}-cache_data:/cache
-      - /mnt/data/movies:/media
+      - /mnt/data/movies:/movies
+      - /mnt/data/music:/music
 
   # ${var.stack.terminal.description}
   ${var.stack.terminal.name}:
