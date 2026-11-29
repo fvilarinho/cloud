@@ -30,9 +30,9 @@ variable "stack" {
       package         = string
       domain          = string
       name            = string
-      origin_host     = string
-      origin_port     = number
-      origin_protocol = string
+      hostname        = string
+      listen_port     = number
+      listen_protocol = string
       base_dir        = string
     })
 
@@ -41,9 +41,9 @@ variable "stack" {
       package         = string
       domain          = string
       name            = string
-      origin_host     = string
-      origin_port     = number
-      origin_protocol = string
+      hostname        = string
+      listen_port     = number
+      listen_protocol = string
       runner_token    = string
       base_dir        = string
     })
@@ -53,32 +53,32 @@ variable "stack" {
       package     = string
       name        = string
       labels      = string
-      origin_host = string
+      hostname    = string
       base_dir    = string
     })
 
     gpt = object({
-      description      = string
-      package          = string
-      domain           = string
-      name             = string
-      origin_host      = string
-      origin_port      = number
-      origin_protocol  = string
-      backend_host     = string
-      backend_port     = number
-      backend_protocol = string
-      base_dir         = string
+      description            = string
+      package                = string
+      domain                 = string
+      name                   = string
+      hostname               = string
+      listen_port            = number
+      listen_protocol        = string
+      origin_hostname        = string
+      origin_listen_port     = number
+      origin_listen_protocol = string
+      base_dir               = string
     })
 
     mcp-servers-cameras = object({
       description  = string
       package      = string
       name         = string
-      origin_host  = string
-      base_dir     = string
+      hostname     = string
       api_base_url = string
       api_timeout  = number
+      base_dir     = string
     })
 
     notify = object({
@@ -86,9 +86,9 @@ variable "stack" {
       package         = string
       domain          = string
       name            = string
-      origin_host     = string
-      origin_port     = number
-      origin_protocol = string
+      hostname        = string
+      listen_port     = number
+      listen_protocol = string
       base_dir        = string
     })
 
@@ -97,9 +97,9 @@ variable "stack" {
       package         = string
       domain          = string
       name            = string
-      origin_host     = string
-      origin_port     = number
-      origin_protocol = string
+      hostname        = string
+      listen_port     = number
+      listen_protocol = string
       base_dir        = string
     })
 
@@ -108,9 +108,9 @@ variable "stack" {
       package         = string
       domain          = string
       name            = string
-      origin_host     = string
-      origin_port     = number
-      origin_protocol = string
+      hostname        = string
+      listen_port     = number
+      listen_protocol = string
       base_dir        = string
     })
 
@@ -118,9 +118,9 @@ variable "stack" {
       description = string
       package     = string
       name        = string
-      origin_host = string
-      base_dir    = string
+      hostname    = string
       api_key     = string
+      base_dir    = string
     })
   })
 }

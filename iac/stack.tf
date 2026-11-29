@@ -1,5 +1,9 @@
-data "local_file" "stack_private_key" {
-  filename = abspath(pathexpand(var.host.private_key_filename))
+resource "local_sensitive_file" "stack_secrets" {
+  filename = "../.secrets"
+  content  = <<EOT
+export GITEA_RUNNER_REGISTRATION_TOKEN=${var.stack.git.runner_token}
+export OPEN_TERMINAL_API_KEY=${var.stack.terminal.api_key}
+EOT
 }
 
 resource "local_file" "stack" {
@@ -10,11 +14,11 @@ services:
   ${var.stack.cloud.name}:
     image: ${var.stack.cloud.package}
     container_name: ${var.stack.cloud.name}
-    hostname: ${var.stack.cloud.origin_host}
+    hostname: ${var.stack.cloud.hostname}
     restart: always
     environment:
       - OWNCLOUD_DOMAIN=${var.stack.cloud.domain}
-      - OWNCLOUD_TRUSTED_DOMAINS=localhost,${var.stack.cloud.origin_host},${var.stack.cloud.domain}
+      - OWNCLOUD_TRUSTED_DOMAINS=localhost,${var.stack.cloud.hostname},${var.stack.cloud.domain}
     volumes:
       - ${var.stack.cloud.name}_data:/mnt/data
       - /mnt/data/downloads:/media/downloads
@@ -27,7 +31,7 @@ services:
   ${var.stack.git.name}:
     image: ${var.stack.git.package}
     container_name: ${var.stack.git.name}
-    hostname: ${var.stack.git.origin_host}
+    hostname: ${var.stack.git.hostname}
     restart: always
     volumes:
       - ${var.stack.git.name}_data:/data
@@ -36,9 +40,9 @@ services:
   ${var.stack.git-runner.name}:
     image: ${var.stack.git-runner.package}
     container_name: ${var.stack.git-runner.name}
-    hostname: ${var.stack.git-runner.origin_host}
+    hostname: ${var.stack.git-runner.hostname}
     environment:
-      - GITEA_INSTANCE_URL=${var.stack.git.origin_protocol}://${var.stack.git.origin_host}:${var.stack.git.origin_port}
+      - GITEA_INSTANCE_URL=${var.stack.git.listen_protocol}://${var.stack.git.hostname}:${var.stack.git.listen_port}
       - GITEA_RUNNER_NAME=${var.stack.git-runner.name}
       - GITEA_RUNNER_LABELS=${var.stack.git-runner.labels}
       - GITEA_RUNNER_REGISTRATION_TOKEN=$${GITEA_RUNNER_REGISTRATION_TOKEN}
@@ -53,12 +57,12 @@ services:
   ${var.stack.gpt.name}:
     image: ${var.stack.gpt.package}
     container_name: ${var.stack.gpt.name}
-    hostname: ${var.stack.gpt.origin_host}
+    hostname: ${var.stack.gpt.hostname}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: always
     environment:
-      - OLLAMA_BASE_URL=${var.stack.gpt.backend_protocol}://${var.stack.gpt.backend_host}:${var.stack.gpt.backend_port}
+      - OLLAMA_BASE_URL=${var.stack.gpt.origin_listen_protocol}://${var.stack.gpt.origin_hostname}:${var.stack.gpt.origin_listen_port}
     volumes:
       - ${var.stack.gpt.name}_data:/app/backend/data
 
@@ -66,7 +70,7 @@ services:
   ${var.stack.mcp-servers-cameras.name}:
     image: ${var.stack.mcp-servers-cameras.package}
     container_name: ${var.stack.mcp-servers-cameras.name}
-    hostname: ${var.stack.mcp-servers-cameras.origin_host}
+    hostname: ${var.stack.mcp-servers-cameras.hostname}
     restart: always
     volumes:
       - ./${var.stack.mcp-servers-cameras.base_dir}/etc/config.ini:/home/server/etc/config.ini:ro
@@ -75,7 +79,7 @@ services:
   ${var.stack.notify.name}:
     image: ${var.stack.notify.package}
     container_name: ${var.stack.notify.name}
-    hostname: ${var.stack.notify.origin_host}
+    hostname: ${var.stack.notify.hostname}
     restart: always
     command: serve
     environment:
@@ -93,7 +97,7 @@ services:
   ${var.stack.search.name}:
     image: ${var.stack.search.package}
     container_name: ${var.stack.search.name}
-    hostname: ${var.stack.search.origin_host}
+    hostname: ${var.stack.search.hostname}
     restart: always
     environment:
       - SEARXNG_BASE_URL=https://${var.stack.search.domain}
@@ -107,32 +111,30 @@ services:
       - SETGID
       - SETUID
 
+  # ${var.stack.stream.description}
+  ${var.stack.stream.name}:
+    image: ${var.stack.stream.package}
+    container_name: ${var.stack.stream.name}
+    hostname: ${var.stack.stream.hostname}
+    restart: always
+    environment:
+      - JELLYFIN_PublishedServerUrl=https://${var.stack.stream.domain}
+    volumes:
+      - ${var.stack.stream.name}-config_data:/config
+      - ${var.stack.stream.name}-cache_data:/cache
+      - /mnt/data/movies:/media
+
   # ${var.stack.terminal.description}
   ${var.stack.terminal.name}:
     image: ${var.stack.terminal.package}
     container_name: ${var.stack.terminal.name}
-    hostname: ${var.stack.terminal.origin_host}
+    hostname: ${var.stack.terminal.hostname}
     restart: always
     environment:
       - OPEN_TERMINAL_API_KEY=$${OPEN_TERMINAL_API_KEY}
     volumes:
       - ${var.stack.terminal.name}_data:/home/user
       - /var/run/docker.sock:/var/run/docker.sock
-
-  # ${var.stack.stream.description}
-  ${var.stack.stream.name}:
-    image: ${var.stack.stream.package}
-    container_name: ${var.stack.stream.name}
-    hostname: ${var.stack.stream.origin_host}
-    restart: always
-    environment:
-      - JELLYFIN_PublishedServerUrl=https://${var.stack.stream.domain}
-    volumes:
-      - ${var.stack.stream.name}_config:/config
-      - ${var.stack.stream.name}_cache:/cache
-      - /mnt/data/movies:/media/movies:ro
-      - /mnt/data/music:/media/music:ro
-      - /mnt/data/photos_videos:/media/photos_videos:ro
 
   # Settings server.
   etcd:
@@ -167,8 +169,8 @@ services:
       - ${var.stack.mcp-servers-cameras.name}
       - ${var.stack.notify.name}
       - ${var.stack.search.name}
-      - ${var.stack.terminal.name}
       - ${var.stack.stream.name}
+      - ${var.stack.terminal.name}
 
 volumes:
   etcd_data:
@@ -177,13 +179,17 @@ volumes:
   ${var.stack.git-runner.name}_data:
   ${var.stack.gpt.name}_data:
   ${var.stack.notify.name}_data:
+  ${var.stack.stream.name}-config_data:
+  ${var.stack.stream.name}-cache_data:
   ${var.stack.terminal.name}_data:
-  ${var.stack.stream.name}_config:
-  ${var.stack.stream.name}_cache:
 EOT
 }
 
-resource "null_resource" "stack_setup" {
+data "local_file" "stack_private_key" {
+  filename = abspath(pathexpand(var.host.private_key_filename))
+}
+
+resource "null_resource" "stack_environment" {
   triggers = {
     hash = "${local_file.cloud_certificate.content_md5}|${local_file.git_certificate.content_md5}|${local_file.gpt_certificate.content_md5}|${local_file.mcp-servers-cameras-settings.content_md5}|${local_file.nginx_settings.content_md5}|${local_file.nginx_sites.content_md5}|${local_file.notify_certificate.content_md5}|${local_file.search_certificate.content_md5}|${local_file.search_limiter.content_md5}|${local_file.search_settings.content_md5}|${local_file.stack.content_md5}|${local_file.stream_certificate.content_md5}|${filemd5(abspath("../start.sh"))}|${filemd5(abspath("../stop.sh"))}"
   }
@@ -332,9 +338,9 @@ resource "null_resource" "stack_setup" {
     local_file.search_settings,
     local_file.search_certificate,
     local_file.search_certificate_key,
-    local_file.stream_certificate,
-    local_file.stream_certificate_key,
+    local_file.stack,
     local_sensitive_file.stack_secrets,
-    local_file.stack
+    local_file.stream_certificate,
+    local_file.stream_certificate_key
   ]
 }
