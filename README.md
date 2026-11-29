@@ -27,6 +27,8 @@ the appropriate backend container over HTTP.
 
 | Service | Image / role | Description |
 |---|---|---|
+| etcd | Settings server | Supplies runtime settings to the nginx proxy |
+| nginx | Reverse proxy | Terminates TLS and routes requests to the service containers |
 | server | [https://owncloud.com](https://owncloud.com/) | File storage and media server (downloads, files, movies, photos, music) |
 | git | [https://about.gitea.com/](https://about.gitea.com/) | Self-hosted Git server |
 | git-runner | [https://docs.gitea.com/usage/actions/act-runner](https://docs.gitea.com/usage/actions/act-runner) | CI runner registered against the Gitea instance |
@@ -92,12 +94,13 @@ Compose stack needs, then run `docker compose up -d` / `docker compose down`.
 ├── start.sh                  # docker compose up -d (on host)
 ├── stop.sh                   # docker compose down (on host)
 └── iac/                      # Terraform configuration
-    ├── main.tf               # Providers (cloudflare, acme, local, null, random)
-    ├── variables.tf          # Input variable definitions
-    ├── stack.tf              # Host provisioning (copies config + certs, runs scripts)
-    ├── settings.tf           # Generated config: docker-compose.yml, nginx, SearXNG, cameras
-    ├── secrets.tf            # Generated secrets: .secrets file + random tokens
-    └── certificate.tf        # ACME / Let's Encrypt certificates
+    ├── certificate.tf         # ACME / Let's Encrypt certificates
+    ├── main.tf                # Provider configuration and required provider versions
+    ├── mcp-servers-cameras.tf # Camera MCP configuration and API token
+    ├── nginx.tf               # Generated nginx settings and virtual hosts
+    ├── search.tf              # Generated SearXNG configuration and secret key
+    ├── stack.tf               # Compose/secrets generation and host file provisioning
+    └── variables.tf           # Input variable definitions
 ```
 
 Generated artifacts (`docker-compose.yml`, `.secrets`, `nginx/etc`,
