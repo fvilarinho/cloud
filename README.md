@@ -10,11 +10,13 @@ Let's Encrypt using a Cloudflare DNS-01 challenge.
 Deployment is a two-phase flow:
 
 1. **`deploy.sh`** runs Terraform (in `iac/`) to:
-   - Register an ACME account and issue Let's Encrypt certificates for every
-     service domain (`iac/certificate.tf`).
+   - Register an ACME account and issue Let's Encrypt certificates for the
+     cloud, Git, GPT, notification, search, and streaming domains
+     (`iac/certificate.tf`).
    - Render the `docker-compose.yml`, nginx config, and per-service config
      files from the `stack` variable (`iac/stack.tf`, `iac/nginx.tf`, etc.).
-   - Write a `.secrets` file with generated tokens.
+   - Generate credentials for the Gitea runner, SearXNG, and camera MCP server
+     in the generated Compose and per-service config files.
    - Copy all generated files and TLS certificates to the target host over SSH,
      along with `start.sh` / `stop.sh`.
 2. **`start.sh` / `stop.sh`** run on the host to bring the Docker Compose stack
@@ -32,12 +34,11 @@ the appropriate backend container over HTTP.
 | server | [https://owncloud.com](https://owncloud.com/) | File storage and media server (downloads, files, movies, photos, music) |
 | git | [https://about.gitea.com/](https://about.gitea.com/) | Self-hosted Git server |
 | git-runner | [https://docs.gitea.com/usage/actions/act-runner](https://docs.gitea.com/usage/actions/act-runner) | CI runner registered against the Gitea instance |
-| gpt | [https://openwebui.com/](https://openwebui.com/) | LLM chat UI backed by an [Ollama](https://ollama.com/) backend |
+| gpt | [AnythingLLM](https://anythingllm.com/) | LLM chat UI configured to use its built-in LLM |
 | mcp-servers-cameras | [https://github.com/fvilarinho/mcp-servers](https://github.com/fvilarinho/mcp-servers) | MCP server exposing a camera endpoint |
 | notify | [https://ntfy.sh/](https://ntfy.sh/) | Push notification server |
 | search | [https://docs.searxng.org/](https://docs.searxng.org/) | Privacy-respecting metasearch engine |
 | stream | [https://jellyfin.org/](https://jellyfin.org/) | Media server for streaming movies, music, and photos/videos |
-| terminal | [https://docs.openwebui.com/features/open-terminal/](https://docs.openwebui.com/features/open-terminal/) | Web-based terminal with Docker socket access |
 
 ## Prerequisites
 
@@ -56,12 +57,13 @@ Terraform variables are defined in `iac/variables.tf`. Provide values via a
 - **`cloudflare`** — API token used for DNS-01 challenges (sensitive).
 - **`host`** — target host attributes: `home_dir`, `name`, `user`,
   `private_key_filename`, `listen_port`, `secure_listen_port`.
-- **`stack`** — per-service configuration (domain, container name, origin host/
-  port/protocol, base dir, and service-specific settings).
+- **`stack`** — per-service configuration (domain, image, container name,
+  hostname, listen port/protocol, base directory, and service-specific settings).
 
-Generated secrets (Gitea runner registration token, Open Terminal API key,
-SearXNG secret key, camera MCP API token) are created by Terraform and written
-to `.secrets` and per-service config files. These are not committed.
+Terraform generates the Gitea runner registration token in `docker-compose.yml`
+and the SearXNG secret key and camera MCP API token in their per-service config
+files. These generated files are git-ignored. Terraform state also contains
+generated credential values and should be protected accordingly.
 
 ## Usage
 
@@ -83,8 +85,9 @@ Stop the stack (run on the host):
 ./stop.sh
 ```
 
-`start.sh` / `stop.sh` source `.secrets` for the environment variables the
-Compose stack needs, then run `docker compose up -d` / `docker compose down`.
+`start.sh` / `stop.sh` check that Docker is installed and run
+`docker compose up -d` / `docker compose down`. They also source `.secrets` if
+that file exists; the current Terraform configuration does not generate it.
 
 ## Repository layout
 
@@ -99,12 +102,12 @@ Compose stack needs, then run `docker compose up -d` / `docker compose down`.
     ├── mcp-servers-cameras.tf # Camera MCP configuration and API token
     ├── nginx.tf               # Generated nginx settings and virtual hosts
     ├── search.tf              # Generated SearXNG configuration and secret key
-    ├── stack.tf               # Compose/secrets generation and host file provisioning
+    ├── stack.tf               # Compose generation and host file provisioning
     └── variables.tf           # Input variable definitions
 ```
 
-Generated artifacts (`docker-compose.yml`, `.secrets`, `nginx/etc`,
-`search/etc`, `mcp-servers/cameras/etc`, Terraform state) are git-ignored.
+Generated artifacts (`docker-compose.yml`, `nginx/etc`, `search/etc`,
+`mcp-servers/cameras/etc`, and Terraform state) are git-ignored.
 
 ## License
 

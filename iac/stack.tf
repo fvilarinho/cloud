@@ -1,11 +1,3 @@
-resource "local_sensitive_file" "stack_secrets" {
-  filename = "../.secrets"
-  content  = <<EOT
-export GITEA_RUNNER_REGISTRATION_TOKEN=${var.stack.git.runner_token}
-export OPEN_TERMINAL_API_KEY=${var.stack.terminal.api_key}
-EOT
-}
-
 resource "local_file" "stack" {
   filename = "../docker-compose.yml"
   content  = <<EOT
@@ -45,7 +37,7 @@ services:
       - GITEA_INSTANCE_URL=${var.stack.git.listen_protocol}://${var.stack.git.hostname}:${var.stack.git.listen_port}
       - GITEA_RUNNER_NAME=${var.stack.git-runner.name}
       - GITEA_RUNNER_LABELS=${var.stack.git-runner.labels}
-      - GITEA_RUNNER_REGISTRATION_TOKEN=$${GITEA_RUNNER_REGISTRATION_TOKEN}
+      - GITEA_RUNNER_REGISTRATION_TOKEN=${var.stack.git.runner_token}
     restart: always
     volumes:
       - ${var.stack.git-runner.name}_data:/data
@@ -62,9 +54,12 @@ services:
       - "host.docker.internal:host-gateway"
     restart: always
     environment:
-      - OLLAMA_BASE_URL=${var.stack.gpt.origin_listen_protocol}://${var.stack.gpt.origin_hostname}:${var.stack.gpt.origin_listen_port}
+      - STORAGE_DIR=/app/server/storage
+      - ENABLE_BUILT_IN_LLM=true
+    cap_add:
+      - SYS_ADMIN
     volumes:
-      - ${var.stack.gpt.name}_data:/app/backend/data
+      - ${var.stack.gpt.name}_data:/app/server/storage
 
   # ${var.stack.mcp-servers-cameras.description}
   ${var.stack.mcp-servers-cameras.name}:
@@ -128,18 +123,6 @@ services:
       - /mnt/data/movies:/movies
       - /mnt/data/music:/music
 
-  # ${var.stack.terminal.description}
-  ${var.stack.terminal.name}:
-    image: ${var.stack.terminal.package}
-    container_name: ${var.stack.terminal.name}
-    hostname: ${var.stack.terminal.hostname}
-    restart: always
-    environment:
-      - OPEN_TERMINAL_API_KEY=$${OPEN_TERMINAL_API_KEY}
-    volumes:
-      - ${var.stack.terminal.name}_data:/home/user
-      - /var/run/docker.sock:/var/run/docker.sock
-
   # Settings server.
   etcd:
     image: ghcr.io/fvilarinho/etcd:1.2.0
@@ -174,7 +157,6 @@ services:
       - ${var.stack.notify.name}
       - ${var.stack.search.name}
       - ${var.stack.stream.name}
-      - ${var.stack.terminal.name}
 
 volumes:
   etcd_data:
@@ -185,7 +167,6 @@ volumes:
   ${var.stack.notify.name}_data:
   ${var.stack.stream.name}-config_data:
   ${var.stack.stream.name}-cache_data:
-  ${var.stack.terminal.name}_data:
 EOT
 }
 
@@ -216,8 +197,6 @@ resource "null_resource" "stack_environment" {
       "mkdir -p ${var.host.home_dir}/${var.stack.mcp-servers-cameras.base_dir}/etc",
       "mkdir -p ${var.host.home_dir}/${var.stack.notify.base_dir}/etc",
       "mkdir -p ${var.host.home_dir}/${var.stack.search.base_dir}/etc",
-      "mkdir -p ${var.host.home_dir}/${var.stack.stream.base_dir}/etc",
-      "mkdir -p ${var.host.home_dir}/${var.stack.terminal.base_dir}/etc",
     ]
   }
 
@@ -312,11 +291,6 @@ resource "null_resource" "stack_environment" {
   }
 
   provisioner "file" {
-    source      = abspath(pathexpand(local_sensitive_file.stack_secrets.filename))
-    destination = "${var.host.home_dir}/${basename(abspath(pathexpand(local_sensitive_file.stack_secrets.filename)))}"
-  }
-
-  provisioner "file" {
     source      = "../start.sh"
     destination = "${var.host.home_dir}/start.sh"
   }
@@ -343,7 +317,6 @@ resource "null_resource" "stack_environment" {
     local_file.search_certificate,
     local_file.search_certificate_key,
     local_file.stack,
-    local_sensitive_file.stack_secrets,
     local_file.stream_certificate,
     local_file.stream_certificate_key
   ]

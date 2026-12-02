@@ -58,17 +58,14 @@ variable "stack" {
     })
 
     gpt = object({
-      description            = string
-      package                = string
-      domain                 = string
-      name                   = string
-      hostname               = string
-      listen_port            = number
-      listen_protocol        = string
-      origin_hostname        = string
-      origin_listen_port     = number
-      origin_listen_protocol = string
-      base_dir               = string
+      description     = string
+      package         = string
+      domain          = string
+      name            = string
+      hostname        = string
+      listen_port     = number
+      listen_protocol = string
+      base_dir        = string
     })
 
     mcp-servers-cameras = object({
@@ -112,15 +109,6 @@ variable "stack" {
       listen_port     = number
       listen_protocol = string
       base_dir        = string
-    })
-
-    terminal = object({
-      description = string
-      package     = string
-      name        = string
-      hostname    = string
-      api_key     = string
-      base_dir    = string
     })
   })
 }
