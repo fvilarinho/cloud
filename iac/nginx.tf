@@ -114,7 +114,6 @@ server {
 	}
 }
 
-
 server {
 	listen ${var.host.listen_port};
 	listen ${var.host.secure_listen_port} ssl;
