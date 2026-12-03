@@ -55,11 +55,11 @@ services:
     restart: always
     environment:
       - STORAGE_DIR=/app/server/storage
-      - ENABLE_BUILT_IN_LLM=true
     cap_add:
       - SYS_ADMIN
     volumes:
       - ${var.stack.gpt.name}_data:/app/server/storage
+      - ./${var.stack.gpt.name}/.env:/app/server/.env
 
   # ${var.stack.mcp-servers-cameras.description}
   ${var.stack.mcp-servers-cameras.name}:
@@ -198,6 +198,11 @@ resource "null_resource" "stack_environment" {
       "mkdir -p ${var.host.home_dir}/${var.stack.notify.base_dir}/etc",
       "mkdir -p ${var.host.home_dir}/${var.stack.search.base_dir}/etc",
     ]
+  }
+
+  provisioner "file" {
+    source      = abspath(pathexpand(local_file.gpt_environment.filename))
+    destination = "${var.host.home_dir}/gpt/${basename(abspath(pathexpand(local_file.gpt_environment.filename)))}"
   }
 
   provisioner "file" {
