@@ -4,7 +4,7 @@ resource "random_password" "search_token" {
 }
 
 resource "local_file" "search_limiter" {
-  filename = "../${var.stack.search.base_dir}/etc/limiter.toml"
+  filename = "../etc/${var.stack.search.base_dir}/limiter.toml"
   content  = <<EOT
 [botdetection]
 ipv4_prefix = 32
@@ -32,7 +32,7 @@ EOT
 }
 
 resource "local_file" "search_settings" {
-  filename = "../${var.stack.search.base_dir}/etc/settings.yml"
+  filename = "../etc/${var.stack.search.base_dir}/settings.yml"
   content  = <<EOT
 use_default_settings: true
 

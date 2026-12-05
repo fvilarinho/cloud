@@ -19,6 +19,15 @@ services:
       - /mnt/data/photos_videos:/media/photos_videos
       - /mnt/data/music:/media/music
 
+  # ${var.stack.code.description}
+  ${var.stack.code.name}:
+    image: ${var.stack.code.package}
+    container_name: ${var.stack.code.name}
+    hostname: ${var.stack.code.hostname}
+    restart: always
+    volumes:
+      - ${var.stack.code.name}_data:/config
+
   # ${var.stack.git.description}
   ${var.stack.git.name}:
     image: ${var.stack.git.package}
@@ -59,7 +68,7 @@ services:
       - SYS_ADMIN
     volumes:
       - ${var.stack.gpt.name}_data:/app/server/storage
-      - ./${var.stack.gpt.name}/.env:/app/server/.env
+      - ./etc/${var.stack.gpt.name}/.env:/app/server/.env
 
   # ${var.stack.mcp-servers-cameras.description}
   ${var.stack.mcp-servers-cameras.name}:
@@ -68,7 +77,7 @@ services:
     hostname: ${var.stack.mcp-servers-cameras.hostname}
     restart: always
     volumes:
-      - ./${var.stack.mcp-servers-cameras.base_dir}/etc/config.ini:/home/server/etc/config.ini:ro
+      - ./etc/${var.stack.mcp-servers-cameras.base_dir}/config.ini:/home/server/etc/config.ini:ro
 
   # ${var.stack.notify.description}
   ${var.stack.notify.name}:
@@ -97,8 +106,8 @@ services:
     environment:
       - SEARXNG_BASE_URL=https://${var.stack.search.domain}
     volumes:
-      - ./${var.stack.search.base_dir}/etc/limiter.toml:/etc/searxng/limiter.toml:ro
-      - ./${var.stack.search.base_dir}/etc/settings.yml:/etc/searxng/settings.yml:ro
+      - ./etc/${var.stack.search.base_dir}/limiter.toml:/etc/searxng/limiter.toml:ro
+      - ./etc/${var.stack.search.base_dir}/settings.yml:/etc/searxng/settings.yml:ro
     cap_drop:
       - ALL
     cap_add:
@@ -130,8 +139,8 @@ services:
     hostname: etcd
     restart: always
     volumes:
-      - ./nginx/etc/settings.json:/home/user/etc/nginx.json:ro
       - etcd_data:/home/user/data
+      - ./etc/etcd/settings.json:/home/user/etc/nginx.json:ro
 
   # Proxy server.
   nginx:
@@ -145,11 +154,12 @@ services:
       - "${var.host.listen_port}:${var.host.listen_port}"
       - "${var.host.secure_listen_port}:${var.host.secure_listen_port}"
     volumes:
-      - ./nginx/etc/ssl:/etc/nginx/ssl:ro
-      - ./nginx/etc/conf.d/default.conf:/home/user/etc/nginx/conf.d/default.conf:ro
+      - ./etc/nginx/conf.d/default.conf:/home/user/etc/nginx/conf.d/default.conf:ro
+      - ./etc/nginx/ssl:/etc/nginx/ssl:ro
     depends_on:
       - etcd
       - ${var.stack.cloud.name}
+      - ${var.stack.code.name}
       - ${var.stack.git.name}
       - ${var.stack.git-runner.name}
       - ${var.stack.gpt.name}
@@ -161,6 +171,7 @@ services:
 volumes:
   etcd_data:
   ${var.stack.cloud.name}_data:
+  ${var.stack.code.name}_data:
   ${var.stack.git.name}_data:
   ${var.stack.git-runner.name}_data:
   ${var.stack.gpt.name}_data:
@@ -176,7 +187,7 @@ data "local_file" "stack_private_key" {
 
 resource "null_resource" "stack_environment" {
   triggers = {
-    hash = "${local_file.cloud_certificate.content_md5}|${local_file.git_certificate.content_md5}|${local_file.gpt_certificate.content_md5}|${local_file.mcp-servers-cameras-settings.content_md5}|${local_file.nginx_settings.content_md5}|${local_file.nginx_sites.content_md5}|${local_file.notify_certificate.content_md5}|${local_file.search_certificate.content_md5}|${local_file.search_limiter.content_md5}|${local_file.search_settings.content_md5}|${local_file.stack.content_md5}|${local_file.stream_certificate.content_md5}|${filemd5(abspath("../start.sh"))}|${filemd5(abspath("../stop.sh"))}"
+    hash = "${local_file.cloud_certificate.content_md5}|${local_file.git_certificate.content_md5}|${local_file.gpt_certificate.content_md5}|${local_file.mcp-servers-cameras-settings.content_md5}|${local_file.nginx_settings.content_md5}|${local_file.nginx_settings.content_md5}|${local_file.notify_certificate.content_md5}|${local_file.search_certificate.content_md5}|${local_file.search_limiter.content_md5}|${local_file.search_settings.content_md5}|${local_file.stack.content_md5}|${local_file.stream_certificate.content_md5}|${filemd5(abspath("../start.sh"))}|${filemd5(abspath("../stop.sh"))}"
   }
 
   connection {
@@ -187,107 +198,118 @@ resource "null_resource" "stack_environment" {
 
   provisioner "remote-exec" {
     inline = [
-      "mkdir -p ${var.host.home_dir}/etcd/etc",
-      "mkdir -p ${var.host.home_dir}/nginx/etc/conf.d",
-      "mkdir -p ${var.host.home_dir}/nginx/etc/ssl",
-      "mkdir -p ${var.host.home_dir}/${var.stack.cloud.base_dir}/etc",
-      "mkdir -p ${var.host.home_dir}/${var.stack.git.base_dir}/etc",
-      "mkdir -p ${var.host.home_dir}/${var.stack.git-runner.base_dir}/etc",
-      "mkdir -p ${var.host.home_dir}/${var.stack.gpt.base_dir}/etc",
-      "mkdir -p ${var.host.home_dir}/${var.stack.mcp-servers-cameras.base_dir}/etc",
-      "mkdir -p ${var.host.home_dir}/${var.stack.notify.base_dir}/etc",
-      "mkdir -p ${var.host.home_dir}/${var.stack.search.base_dir}/etc",
+      "mkdir -p ${var.host.home_dir}/etc/etcd",
+      "mkdir -p ${var.host.home_dir}/etc/nginx/conf.d",
+      "mkdir -p ${var.host.home_dir}/etc/nginx/ssl",
+      "mkdir -p ${var.host.home_dir}/etc/${var.stack.cloud.base_dir}",
+      "mkdir -p ${var.host.home_dir}/etc/${var.stack.code.base_dir}",
+      "mkdir -p ${var.host.home_dir}/etc/${var.stack.git.base_dir}",
+      "mkdir -p ${var.host.home_dir}/etc/${var.stack.git-runner.base_dir}",
+      "mkdir -p ${var.host.home_dir}/etc/${var.stack.gpt.base_dir}",
+      "mkdir -p ${var.host.home_dir}/etc/${var.stack.mcp-servers-cameras.base_dir}",
+      "mkdir -p ${var.host.home_dir}/etc/${var.stack.notify.base_dir}",
+      "mkdir -p ${var.host.home_dir}/etc/${var.stack.search.base_dir}",
     ]
   }
 
   provisioner "file" {
-    source      = abspath(pathexpand(local_file.gpt_environment.filename))
-    destination = "${var.host.home_dir}/gpt/${basename(abspath(pathexpand(local_file.gpt_environment.filename)))}"
-  }
-
-  provisioner "file" {
-    source      = abspath(pathexpand(local_file.cloud_certificate.filename))
-    destination = "${var.host.home_dir}/nginx/etc/ssl/${basename(abspath(pathexpand(local_file.cloud_certificate.filename)))}"
-  }
-
-  provisioner "file" {
-    source      = abspath(pathexpand(local_file.cloud_certificate_key.filename))
-    destination = "${var.host.home_dir}/nginx/etc/ssl/${basename(abspath(pathexpand(local_file.cloud_certificate_key.filename)))}"
-  }
-
-  provisioner "file" {
-    source      = abspath(pathexpand(local_file.git_certificate.filename))
-    destination = "${var.host.home_dir}/nginx/etc/ssl/${basename(abspath(pathexpand(local_file.git_certificate.filename)))}"
-  }
-
-  provisioner "file" {
-    source      = abspath(pathexpand(local_file.git_certificate_key.filename))
-    destination = "${var.host.home_dir}/nginx/etc/ssl/${basename(abspath(pathexpand(local_file.git_certificate_key.filename)))}"
-  }
-
-  provisioner "file" {
-    source      = abspath(pathexpand(local_file.gpt_certificate.filename))
-    destination = "${var.host.home_dir}/nginx/etc/ssl/${basename(abspath(pathexpand(local_file.gpt_certificate.filename)))}"
-  }
-
-  provisioner "file" {
-    source      = abspath(pathexpand(local_file.gpt_certificate_key.filename))
-    destination = "${var.host.home_dir}/nginx/etc/ssl/${basename(abspath(pathexpand(local_file.gpt_certificate_key.filename)))}"
-  }
-
-  provisioner "file" {
-    source      = abspath(pathexpand(local_file.notify_certificate.filename))
-    destination = "${var.host.home_dir}/nginx/etc/ssl/${basename(abspath(pathexpand(local_file.notify_certificate.filename)))}"
-  }
-
-  provisioner "file" {
-    source      = abspath(pathexpand(local_file.notify_certificate_key.filename))
-    destination = "${var.host.home_dir}/nginx/etc/ssl/${basename(abspath(pathexpand(local_file.notify_certificate_key.filename)))}"
-  }
-
-  provisioner "file" {
-    source      = abspath(pathexpand(local_file.search_certificate.filename))
-    destination = "${var.host.home_dir}/nginx/etc/ssl/${basename(abspath(pathexpand(local_file.search_certificate.filename)))}"
-  }
-
-  provisioner "file" {
-    source      = abspath(pathexpand(local_file.search_certificate_key.filename))
-    destination = "${var.host.home_dir}/nginx/etc/ssl/${basename(abspath(pathexpand(local_file.search_certificate_key.filename)))}"
-  }
-
-  provisioner "file" {
-    source      = abspath(pathexpand(local_file.stream_certificate.filename))
-    destination = "${var.host.home_dir}/nginx/etc/ssl/${basename(abspath(pathexpand(local_file.stream_certificate.filename)))}"
-  }
-
-  provisioner "file" {
-    source      = abspath(pathexpand(local_file.stream_certificate_key.filename))
-    destination = "${var.host.home_dir}/nginx/etc/ssl/${basename(abspath(pathexpand(local_file.stream_certificate_key.filename)))}"
-  }
-
-  provisioner "file" {
-    source      = abspath(pathexpand(local_file.mcp-servers-cameras-settings.filename))
-    destination = "${var.host.home_dir}/${var.stack.mcp-servers-cameras.base_dir}/etc/${basename(abspath(pathexpand(local_file.mcp-servers-cameras-settings.filename)))}"
+    source      = abspath(pathexpand(local_file.etcd_settings.filename))
+    destination = "${var.host.home_dir}/etc/etcd/${basename(abspath(pathexpand(local_file.etcd_settings.filename)))}"
   }
 
   provisioner "file" {
     source      = abspath(pathexpand(local_file.nginx_settings.filename))
-    destination = "${var.host.home_dir}/nginx/etc/${basename(abspath(pathexpand(local_file.nginx_settings.filename)))}"
+    destination = "${var.host.home_dir}/etc/nginx/conf.d/${basename(abspath(pathexpand(local_file.nginx_settings.filename)))}"
   }
 
   provisioner "file" {
-    source      = abspath(pathexpand(local_file.nginx_sites.filename))
-    destination = "${var.host.home_dir}/nginx/etc/conf.d/${basename(abspath(pathexpand(local_file.nginx_sites.filename)))}"
+    source      = abspath(pathexpand(local_file.cloud_certificate.filename))
+    destination = "${var.host.home_dir}/etc/nginx/ssl/${basename(abspath(pathexpand(local_file.cloud_certificate.filename)))}"
+  }
+
+  provisioner "file" {
+    source      = abspath(pathexpand(local_file.cloud_certificate_key.filename))
+    destination = "${var.host.home_dir}/etc/nginx/ssl/${basename(abspath(pathexpand(local_file.cloud_certificate_key.filename)))}"
+  }
+
+  provisioner "file" {
+    source      = abspath(pathexpand(local_file.code_certificate.filename))
+    destination = "${var.host.home_dir}/etc/nginx/ssl/${basename(abspath(pathexpand(local_file.code_certificate.filename)))}"
+  }
+
+  provisioner "file" {
+    source      = abspath(pathexpand(local_file.code_certificate_key.filename))
+    destination = "${var.host.home_dir}/etc/nginx/ssl/${basename(abspath(pathexpand(local_file.code_certificate_key.filename)))}"
+  }
+
+  provisioner "file" {
+    source      = abspath(pathexpand(local_file.git_certificate.filename))
+    destination = "${var.host.home_dir}/etc/nginx/ssl/${basename(abspath(pathexpand(local_file.git_certificate.filename)))}"
+  }
+
+  provisioner "file" {
+    source      = abspath(pathexpand(local_file.git_certificate_key.filename))
+    destination = "${var.host.home_dir}/etc/nginx/ssl/${basename(abspath(pathexpand(local_file.git_certificate_key.filename)))}"
+  }
+
+  provisioner "file" {
+    source      = abspath(pathexpand(local_file.gpt_certificate.filename))
+    destination = "${var.host.home_dir}/etc/nginx/ssl/${basename(abspath(pathexpand(local_file.gpt_certificate.filename)))}"
+  }
+
+  provisioner "file" {
+    source      = abspath(pathexpand(local_file.gpt_certificate_key.filename))
+    destination = "${var.host.home_dir}/etc/nginx/ssl/${basename(abspath(pathexpand(local_file.gpt_certificate_key.filename)))}"
+  }
+
+  provisioner "file" {
+    source      = abspath(pathexpand(local_file.notify_certificate.filename))
+    destination = "${var.host.home_dir}/etc/nginx/ssl/${basename(abspath(pathexpand(local_file.notify_certificate.filename)))}"
+  }
+
+  provisioner "file" {
+    source      = abspath(pathexpand(local_file.notify_certificate_key.filename))
+    destination = "${var.host.home_dir}/etc/nginx/ssl/${basename(abspath(pathexpand(local_file.notify_certificate_key.filename)))}"
+  }
+
+  provisioner "file" {
+    source      = abspath(pathexpand(local_file.search_certificate.filename))
+    destination = "${var.host.home_dir}/etc/nginx/ssl/${basename(abspath(pathexpand(local_file.search_certificate.filename)))}"
+  }
+
+  provisioner "file" {
+    source      = abspath(pathexpand(local_file.search_certificate_key.filename))
+    destination = "${var.host.home_dir}/etc/nginx/ssl/${basename(abspath(pathexpand(local_file.search_certificate_key.filename)))}"
+  }
+
+  provisioner "file" {
+    source      = abspath(pathexpand(local_file.stream_certificate.filename))
+    destination = "${var.host.home_dir}/etc/nginx/ssl/${basename(abspath(pathexpand(local_file.stream_certificate.filename)))}"
+  }
+
+  provisioner "file" {
+    source      = abspath(pathexpand(local_file.stream_certificate_key.filename))
+    destination = "${var.host.home_dir}/etc/nginx/ssl/${basename(abspath(pathexpand(local_file.stream_certificate_key.filename)))}"
+  }
+
+  provisioner "file" {
+    source      = abspath(pathexpand(local_file.gpt_environment.filename))
+    destination = "${var.host.home_dir}/etc/${var.stack.gpt.name}/${basename(abspath(pathexpand(local_file.gpt_environment.filename)))}"
+  }
+
+  provisioner "file" {
+    source      = abspath(pathexpand(local_file.mcp-servers-cameras-settings.filename))
+    destination = "${var.host.home_dir}/etc/${var.stack.mcp-servers-cameras.base_dir}/${basename(abspath(pathexpand(local_file.mcp-servers-cameras-settings.filename)))}"
   }
 
   provisioner "file" {
     source      = abspath(pathexpand(local_file.search_limiter.filename))
-    destination = "${var.host.home_dir}/${var.stack.search.base_dir}/etc/${basename(abspath(pathexpand(local_file.search_limiter.filename)))}"
+    destination = "${var.host.home_dir}/etc/${var.stack.search.base_dir}/${basename(abspath(pathexpand(local_file.search_limiter.filename)))}"
   }
 
   provisioner "file" {
     source      = abspath(pathexpand(local_file.search_settings.filename))
-    destination = "${var.host.home_dir}/${var.stack.search.base_dir}/etc/${basename(abspath(pathexpand(local_file.search_settings.filename)))}"
+    destination = "${var.host.home_dir}/etc/${var.stack.search.base_dir}/${basename(abspath(pathexpand(local_file.search_settings.filename)))}"
   }
 
   provisioner "file" {
@@ -308,6 +330,9 @@ resource "null_resource" "stack_environment" {
   depends_on = [
     local_file.cloud_certificate,
     local_file.cloud_certificate_key,
+    local_file.code_certificate,
+    local_file.code_certificate_key,
+    local_file.etcd_settings,
     local_file.git_certificate,
     local_file.git_certificate_key,
     local_file.gpt_certificate,
@@ -316,7 +341,6 @@ resource "null_resource" "stack_environment" {
     local_file.notify_certificate,
     local_file.notify_certificate_key,
     local_file.nginx_settings,
-    local_file.nginx_sites,
     local_file.search_limiter,
     local_file.search_settings,
     local_file.search_certificate,

@@ -4,7 +4,7 @@ resource "random_password" "mcp-servers-cameras-api_token" {
 }
 
 resource "local_file" "mcp-servers-cameras-settings" {
-  filename = "../${var.stack.mcp-servers-cameras.base_dir}/etc/config.ini"
+  filename = "../etc/${var.stack.mcp-servers-cameras.base_dir}/config.ini"
   content  = <<EOT
 [server]
 bearer_token = ${random_password.mcp-servers-cameras-api_token.result}

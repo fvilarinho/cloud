@@ -1,9 +1,5 @@
 /.idea
-/.secrets
 /docker-compose.yml
 /iac/.terraform*
 /iac/terraform*
-/gpt/.env
-/mcp-servers/cameras/etc
-/nginx/etc
-/search/etc
+/etc/*

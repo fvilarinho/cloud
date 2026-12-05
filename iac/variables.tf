@@ -36,6 +36,17 @@ variable "stack" {
       base_dir        = string
     })
 
+    code = object({
+      description     = string
+      package         = string
+      domain          = string
+      name            = string
+      hostname        = string
+      listen_port     = number
+      listen_protocol = string
+      base_dir        = string
+    })
+
     git = object({
       description     = string
       package         = string

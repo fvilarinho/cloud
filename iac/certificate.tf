@@ -18,6 +18,21 @@ resource "acme_certificate" "cloud" {
   depends_on = [ acme_registration.account ]
 }
 
+resource "acme_certificate" "code" {
+  account_key_pem           = acme_registration.account.account_key_pem
+  common_name               = var.stack.code.domain
+  subject_alternative_names = [ var.stack.code.domain ]
+
+  dns_challenge {
+    provider = "cloudflare"
+    config   = {
+      CLOUDFLARE_DNS_API_TOKEN = var.cloudflare.api_token
+    }
+  }
+
+  depends_on = [ acme_registration.account ]
+}
+
 resource "acme_certificate" "git" {
   account_key_pem           = acme_registration.account.account_key_pem
   common_name               = var.stack.git.domain
@@ -94,84 +109,98 @@ resource "acme_certificate" "stream" {
 }
 
 resource "local_file" "cloud_certificate" {
-  filename = "../nginx/etc/ssl/${var.stack.cloud.name}.pem"
+  filename = "../etc/nginx/ssl/${var.stack.cloud.name}.pem"
   content  = acme_certificate.cloud.certificate_pem
 
   depends_on = [ acme_certificate.cloud ]
 }
 
 resource "local_file" "cloud_certificate_key" {
-  filename = "../nginx/etc/ssl/${var.stack.cloud.name}.key"
+  filename = "../etc/nginx/ssl/${var.stack.cloud.name}.key"
   content  = acme_certificate.cloud.private_key_pem
 
   depends_on = [ acme_certificate.cloud ]
 }
 
+resource "local_file" "code_certificate" {
+  filename = "../etc/nginx/ssl/${var.stack.code.name}.pem"
+  content  = acme_certificate.code.certificate_pem
+
+  depends_on = [ acme_certificate.code ]
+}
+
+resource "local_file" "code_certificate_key" {
+  filename = "../etc/nginx/ssl/${var.stack.code.name}.key"
+  content  = acme_certificate.code.private_key_pem
+
+  depends_on = [ acme_certificate.code ]
+}
+
 resource "local_file" "git_certificate" {
-  filename = "../nginx/etc/ssl/${var.stack.git.name}.pem"
+  filename = "../etc/nginx/ssl/${var.stack.git.name}.pem"
   content  = acme_certificate.git.certificate_pem
 
   depends_on = [ acme_certificate.git ]
 }
 
 resource "local_file" "git_certificate_key" {
-  filename = "../nginx/etc/ssl/${var.stack.git.name}.key"
+  filename = "../etc/nginx/ssl/${var.stack.git.name}.key"
   content  = acme_certificate.git.private_key_pem
 
   depends_on = [ acme_certificate.git ]
 }
 
 resource "local_file" "gpt_certificate" {
-  filename = "../nginx/etc/ssl/${var.stack.gpt.name}.pem"
+  filename = "../etc/nginx/ssl/${var.stack.gpt.name}.pem"
   content  = acme_certificate.gpt.certificate_pem
 
   depends_on = [ acme_certificate.gpt ]
 }
 
 resource "local_file" "gpt_certificate_key" {
-  filename = "../nginx/etc/ssl/${var.stack.gpt.name}.key"
+  filename = "../etc/nginx/ssl/${var.stack.gpt.name}.key"
   content  = acme_certificate.gpt.private_key_pem
 
   depends_on = [ acme_certificate.gpt ]
 }
 
 resource "local_file" "notify_certificate" {
-  filename = "../nginx/etc/ssl/${var.stack.notify.name}.pem"
+  filename = "../etc/nginx/ssl/${var.stack.notify.name}.pem"
   content  = acme_certificate.notify.certificate_pem
 
   depends_on = [ acme_certificate.notify ]
 }
 
 resource "local_file" "notify_certificate_key" {
-  filename = "../nginx/etc/ssl/${var.stack.notify.name}.key"
+  filename = "../etc/nginx/ssl/${var.stack.notify.name}.key"
   content  = acme_certificate.notify.private_key_pem
 
   depends_on = [ acme_certificate.notify ]
 }
 
 resource "local_file" "search_certificate" {
-  filename = "../nginx/etc/ssl/${var.stack.search.name}.pem"
+  filename = "../etc/nginx/ssl/${var.stack.search.name}.pem"
   content  = acme_certificate.search.certificate_pem
 
   depends_on = [ acme_certificate.search ]
 }
 
 resource "local_file" "search_certificate_key" {
-  filename = "../nginx/etc/ssl/${var.stack.search.name}.key"
+  filename = "../etc/nginx/ssl/${var.stack.search.name}.key"
   content  = acme_certificate.search.private_key_pem
 
   depends_on = [ acme_certificate.search ]
 }
 
 resource "local_file" "stream_certificate" {
-  filename = "../nginx/etc/ssl/${var.stack.stream.name}.pem"
+  filename = "../etc/nginx/ssl/${var.stack.stream.name}.pem"
   content  = acme_certificate.stream.certificate_pem
 
   depends_on = [ acme_certificate.stream ]
 }
 
 resource "local_file" "stream_certificate_key" {
-  filename = "../nginx/etc/ssl/${var.stack.stream.name}.key"
+  filename = "../etc/nginx/ssl/${var.stack.stream.name}.key"
   content  = acme_certificate.stream.private_key_pem
 
   depends_on = [ acme_certificate.stream ]
