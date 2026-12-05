@@ -11,10 +11,11 @@ Deployment is a two-phase flow:
 
 1. **`deploy.sh`** runs Terraform (in `iac/`) to:
    - Register an ACME account and issue Let's Encrypt certificates for the
-     cloud, Git, GPT, notification, search, and streaming domains
+     cloud, Code Server, Git, GPT, notification, search, and streaming domains
      (`iac/certificate.tf`).
    - Render the `docker-compose.yml`, nginx config, and per-service config
-     files from the `stack` variable (`iac/stack.tf`, `iac/nginx.tf`, etc.).
+     files under `etc/` from the `stack` variable (`iac/stack.tf`,
+     `iac/nginx.tf`, etc.).
    - Generate credentials for the Gitea runner, SearXNG, and camera MCP server
      in the generated Compose and per-service config files.
    - Copy all generated files and TLS certificates to the target host over SSH,
@@ -29,16 +30,17 @@ the appropriate backend container over HTTP.
 
 | Service | Image / role | Description |
 |---|---|---|
-| etcd | Settings server | Supplies runtime settings to the nginx proxy |
-| nginx | Reverse proxy | Terminates TLS and routes requests to the service containers |
-| server | [https://owncloud.com](https://owncloud.com/) | File storage and media server (downloads, files, movies, photos, music) |
-| git | [https://about.gitea.com/](https://about.gitea.com/) | Self-hosted Git server |
-| git-runner | [https://docs.gitea.com/usage/actions/act-runner](https://docs.gitea.com/usage/actions/act-runner) | CI runner registered against the Gitea instance |
-| gpt | [AnythingLLM](https://anythingllm.com/) | LLM chat UI configured to use its built-in LLM |
-| mcp-servers-cameras | [https://github.com/fvilarinho/mcp-servers](https://github.com/fvilarinho/mcp-servers) | MCP server exposing a camera endpoint |
-| notify | [https://ntfy.sh/](https://ntfy.sh/) | Push notification server |
-| search | [https://docs.searxng.org/](https://docs.searxng.org/) | Privacy-respecting metasearch engine |
-| stream | [https://jellyfin.org/](https://jellyfin.org/) | Media server for streaming movies, music, and photos/videos |
+| etcd | [Settings server](https://etcd.io/) | Supplies runtime settings to the nginx proxy |
+| nginx | [Reverse proxy](https://nginx.org/) | Terminates TLS and routes requests to the service containers |
+| server | [Storage server](https://owncloud.com/) | Storage server (downloads, files, movies, photos, music) |
+| code | [Code server](https://code.visualstudio.com/docs/remote/vscode-server) | Browser-based VS Code environment with persistent configuration |
+| git | [Git server](https://about.gitea.com/) | Self-hosted Git server |
+| git-runner | [Git actions runner](https://docs.gitea.com/usage/actions/act-runner) | CI runner registered against the Gitea instance |
+| gpt | [AI platform](https://anythingllm.com/) | LLM chat UI configured to use its built-in LLM |
+| mcp-servers-cameras | [Camera MCP Server](https://github.com/fvilarinho/mcp-servers) | MCP server exposing a camera (motion based) endpoint |
+| notify | [Notification server](https://ntfy.sh/) | Push notification server |
+| search | [Search engine](https://docs.searxng.org/) | Privacy-respecting metasearch engine |
+| stream | [Streaming server](https://jellyfin.org/) | Media server for streaming movies, music, and photos/videos |
 
 ## Prerequisites
 
@@ -59,6 +61,8 @@ Terraform variables are defined in `iac/variables.tf`. Provide values via a
   `private_key_filename`, `listen_port`, `secure_listen_port`.
 - **`stack`** — per-service configuration (domain, image, container name,
   hostname, listen port/protocol, base directory, and service-specific settings).
+  This includes the `code` service, which is exposed through nginx and stores
+  its configuration in a Docker volume.
 
 Terraform generates the Gitea runner registration token in `docker-compose.yml`
 and the SearXNG secret key and camera MCP API token in their per-service config
@@ -96,8 +100,12 @@ that file exists; the current Terraform configuration does not generate it.
 ├── deploy.sh                 # Runs Terraform to generate config + deploy to host
 ├── start.sh                  # docker compose up -d (on host)
 ├── stop.sh                   # docker compose down (on host)
+├── docker-compose.yml        # Generated Docker Compose stack (git-ignored)
+├── etc/                      # Generated service configs and TLS certificates (git-ignored)
 └── iac/                      # Terraform configuration
     ├── certificate.tf         # ACME / Let's Encrypt certificates
+    ├── etcd.tf                # Generated runtime settings for etcd
+    ├── gpt.tf                 # Generated GPT service environment file
     ├── main.tf                # Provider configuration and required provider versions
     ├── mcp-servers-cameras.tf # Camera MCP configuration and API token
     ├── nginx.tf               # Generated nginx settings and virtual hosts
@@ -106,8 +114,10 @@ that file exists; the current Terraform configuration does not generate it.
     └── variables.tf           # Input variable definitions
 ```
 
-Generated artifacts (`docker-compose.yml`, `nginx/etc`, `search/etc`,
-`mcp-servers/cameras/etc`, and Terraform state) are git-ignored.
+Terraform generates `docker-compose.yml` and the `etc/` tree, including nginx
+configuration, TLS certificates, and per-service settings. These artifacts and
+Terraform state (`iac/terraform.tfstate*`) are git-ignored. Terraform state
+contains generated credential values and should be protected accordingly.
 
 ## License
 
