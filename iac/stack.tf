@@ -27,6 +27,7 @@ services:
     restart: always
     volumes:
       - ${var.stack.code.name}_data:/config
+      - /mnt/workspace/projects:/workspace/projects
 
   # ${var.stack.git.description}
   ${var.stack.git.name}:
