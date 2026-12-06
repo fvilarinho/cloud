@@ -15,6 +15,11 @@ terraform {
       version = "3.8.1"
     }
 
+    tls = {
+      source  = "hashicorp/tls"
+      version = "4.4.2"
+    }
+
     cloudflare = {
       source  = "cloudflare/cloudflare"
       version = "~> 4.0"
