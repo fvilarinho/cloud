@@ -26,7 +26,8 @@ services:
     hostname: ${var.stack.code.hostname}
     restart: always
     volumes:
-      - ${var.stack.code.name}_data:/config
+      - ${var.stack.code.name}_data:/root/.local/share/code-server
+      - /var/run/docker.sock:/var/run/docker.sock
       - /mnt/workspace/projects:/workspace/projects
 
   # ${var.stack.git.description}
